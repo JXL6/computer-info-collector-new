@@ -1,20 +1,19 @@
-# 计算机信息收集系统 - 飞牛 NAS / 任意 Docker 主机部署
+# 计算机信息收集系统 - 任意 Docker 主机部署（在线有网环境）
 #
 # 使用方式：
-#   1) 在飞牛 Docker 管理 UI 创建项目，选一个空文件夹，把本文件内容粘到 compose 框里
-#   2) 点"构建" / "部署"，等容器拉起
-#   3) 浏览器访问 http://<NAS_IP>:3000/admin/login
+#   1) 把本仓库 clone 到一个空目录，进入该目录
+#   2) 执行 docker compose up -d --build（会从本仓库源码构建增强版镜像）
+#   3) 浏览器访问 http://<你的服务器IP>:3000/admin/login
 #      默认账号 admin / admin123，登录后立即改密码
 #
-# 默认使用 ghcr.io 预构建镜像（amd64+arm64），无需本地编译。
-# 若想改用本地构建：注释掉 image: 那行，放开下面 build: 那行。
+# 默认从本仓库源码本地构建，确保包含全部增强字段。
+# 完全离线环境请改用 build-offline.bat 预先导出 tar，再 docker load（见 README 方案 A）。
 
 services:
   collector:
-    # 预构建镜像，飞牛直接 pull
-    image: ghcr.io/tg2651/computer-info-collector:latest
-    # 本地构建（飞牛上会慢几分钟，better-sqlite3 需编译）
-    # build: .
+    # 从本仓库源码构建增强版（node:20-alpine 双阶段）
+    build: .
+    image: computer-info-collector:local
     container_name: computer-info-collector
     ports:
       - "3000:3000"

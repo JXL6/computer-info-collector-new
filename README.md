@@ -95,15 +95,16 @@ docker run -d --name collector `
 ### 方案 B：在线 Docker Compose
 
 ```bash
-docker compose up -d
+docker compose up -d --build   # 从本仓库源码构建增强版镜像
 ```
 
-compose 内容：
+compose 内容（仓库已附带，从本仓库源码构建，不依赖上游镜像）：
 
 ```yaml
 services:
   collector:
-    image: ghcr.io/tg2651/computer-info-collector:latest
+    build: .
+    image: computer-info-collector:local
     container_name: computer-info-collector
     ports:
       - "3000:3000"
