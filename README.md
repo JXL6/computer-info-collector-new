@@ -176,7 +176,7 @@ Excel 导出列顺序：
 .
 ├── server.js                 # 服务端：API + 鉴权 + SQLite + Excel 导出（已打补丁）
 ├── apply-patch.js            # 把服务端/后台补丁应用到上游原版源码
-├── package.json
+├── package.json / package-lock.json
 ├── public/
 │   ├── index.html            # 员工登记页（全字段展示 + SN 来源标注）
 │   ├── admin.html            # 后台列表（14 列直显）
@@ -185,15 +185,13 @@ Excel 导出列顺序：
 ├── collector-src/
 │   ├── collect.cs            # 采集器源码（13 项字段 + 安全 WMI 读取 + MOTW + 内嵌资源）
 │   └── collect-ui.cs         # 上游图形界面版源码（本增强版未使用）
-├── deploy/                   # 上游部署辅助脚本
+├── collect.ps1 / collect.py  # 上游 PowerShell / Python 采集器（跨平台）
 ├── Dockerfile                # 两阶段构建 node:20-alpine
 ├── docker-compose.yml
 ├── build-offline.bat         # 准备机一键构建并导出 tar
-├── 一键打包交付包.bat
 ├── 内网部署说明.md
 ├── 飞牛OS-首次安装与离线部署完全指南.md
-├── 离线部署手把手.md
-└── GitHub上传指南.md         # 本仓库上传 GitHub 的操作说明
+└── 离线部署手把手.md
 ```
 
 ---
