@@ -539,9 +539,10 @@ app.post('/api/submit', (req, res) => {
       .slice(0, 20);
   }
 
-  const row = db.prepare('SELECT id, status FROM records WHERE guid = ?').get(s(id, 200));
+  const row = db.prepare('SELECT id FROM records WHERE guid = ?').get(s(id, 200));
   if (!row) return res.status(404).json({ ok: false, error: '记录不存在' });
-  if (row.status === 'submitted') return res.status(409).json({ ok: false, error: '该记录已提交，请勿重复提交' });
+  // 允许已提交记录再次提交（人员变更时由员工在登记页点"变更使用人/部门"重新填写），
+  // 直接覆盖姓名/部门/自定义字段并刷新提交时间。
 
   db.prepare("UPDATE records SET user_name = ?, department = ?, extra_json = ?, status = 'submitted', submitted_at = ? WHERE id = ?")
     .run(user, dept, JSON.stringify(extraArr), fmtNow(), row.id);

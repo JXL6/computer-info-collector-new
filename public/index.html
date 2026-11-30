@@ -40,6 +40,11 @@
   .badge.other { background: #eceff3; color: #64748b; }
   .badge.submitted { background: #e3f7e8; color: #1e9e4a; }
   .badge.pending { background: #fff4e0; color: #d97706; }
+  .btn-change {
+    background: #fff; color: #1e5799; border: 1px solid #1e5799; border-radius: 8px;
+    padding: 8px 20px; font-size: 13px; cursor: pointer; transition: .2s;
+  }
+  .btn-change:hover { background: #1e5799; color: #fff; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #eef1f5; word-break: break-all; }
   th { background: #f7f9fc; color: #5a6b7f; font-weight: 600; white-space: nowrap; }
@@ -197,6 +202,10 @@
       </div>
       <div id="submitted-tip" style="display:none">
         <div class="done-tip">✅ 本设备已完成登记，感谢配合！</div>
+        <div style="text-align:center; margin-top:12px">
+          <button class="btn-change" id="btn-change">变更使用人 / 部门</button>
+          <div style="color:#a8b6c5; font-size:12px; margin-top:8px">换了使用人？点这里重新填写，旧信息会被覆盖</div>
+        </div>
       </div>
     </div>
 
@@ -261,6 +270,7 @@ const na = (v) => esc(v) || '<span style="color:#b6c6d9">—</span>';
 
 let recordId = null;
 let allSoftware = [];
+let isChanging = false;
 
 function showError(title, detail) {
   $('loading').style.display = 'none';
@@ -281,8 +291,8 @@ async function load() {
     const resp = await fetch(`/api/info?id=${encodeURIComponent(recordId)}`);
     const json = await resp.json();
     if (!json.ok) return showError('无法加载设备信息', json.error || '');
+    await loadExtraFields();
     render(json.data);
-    loadExtraFields();
   } catch (e) {
     showError('无法连接服务器', '请确认服务端已启动，并刷新重试。');
   }
@@ -357,10 +367,30 @@ function render(d) {
 
   // 提交状态
   if (d.status === 'submitted') {
+    // 预填当前使用人/部门，供"变更"时直接修改
+    $('user-name').value = d.user_name || '';
+    $('department').value = d.department || '';
+    // 回填自定义字段已保存的值
+    const extraArr = Array.isArray(d.extra) ? d.extra : [];
+    extraFieldDefs.forEach((f) => {
+      const hit = extraArr.find((x) => x.label === f.label);
+      const inp = $('extra-fields').querySelector(`input[data-key="${f.key}"]`);
+      if (inp && hit) inp.value = hit.value || '';
+    });
     $('submit-form').style.display = 'none';
     $('submitted-tip').style.display = 'block';
   }
 }
+
+// "变更使用人/部门"：展开表单（已预填旧值），改完提交即覆盖
+$('btn-change').addEventListener('click', () => {
+  $('submitted-tip').style.display = 'none';
+  $('submit-form').style.display = 'block';
+  $('btn-submit').textContent = '提交变更';
+  $('form-msg').className = 'msg';
+  $('form-msg').textContent = '';
+  isChanging = true;
+});
 
 function renderSoftware(kw) {
   const list = kw
@@ -459,9 +489,15 @@ $('btn-submit').addEventListener('click', async () => {
     const json = await resp.json();
     if (json.ok) {
       msg.className = 'msg success';
-      msg.textContent = '提交成功，信息已记录！';
+      msg.textContent = isChanging ? '变更已保存，信息已更新！' : '提交成功，信息已记录！';
       btn.textContent = '已提交';
       $('status-badge').innerHTML = '<span class="badge submitted">已提交</span>';
+      if (isChanging) {
+        // 变更后收起表单，回到"已完成登记"提示
+        $('submit-form').style.display = 'none';
+        $('submitted-tip').style.display = 'block';
+        isChanging = false;
+      }
     } else {
       msg.className = 'msg error';
       msg.textContent = json.error || '提交失败，请重试';
