@@ -42,7 +42,12 @@ internal class Collector
 {
     // 内置默认服务器地址：如果你的内网服务器 IP 固定，把下面改成实际地址即可真正"双击即用"。
     // 留空时，采集器会依次尝试：命令行参数 → server.txt → 下载来源(Mark-of-the-Web) → 交互输入。
-    private const string DefaultServerUrl = "http://<your-server-ip>:3000"; // 编译员工版 exe 前改成你的实际服务器地址；此处为公开仓库脱敏占位符
+    // 通用版默认不写死服务器地址（留空）。部署时任选其一：
+    //   1) 把 exe 放到你的网页服务器供员工下载，双击时自动从下载来源推断地址；
+    //   2) 在 exe 同目录放 server.txt，一行写你的服务器地址，如 http://192.168.1.10:3000；
+    //   3) 双击后首次交互输入一次，程序自动存到 server.txt。
+    // 如需"真正零输入"，可把这里改成你的固定地址后重新编译（见 README）。
+    private const string DefaultServerUrl = "";
 
     private static string ServerUrl = "";
     private static bool NoPause = false;

@@ -26,8 +26,8 @@
 | 前台登记页全展示 | 员工登记页 `?id=<guid>` 直接显示所有采集信息，硬盘来源有「物理 / WMI」标注 |
 | 后台列表全展示 | `/admin` 列表页直接显示 14 列，不必点开详情 |
 | 硬盘物理 SN | 内嵌 smartctl，运行时释放到临时目录读取真实物理序列号；失败时回退清洗后的 WMI SN 并标注来源 |
-| 单 exe 零输入 | 服务器地址写死在 exe 内（`DefaultServerUrl`），员工双击即可，无需输入地址、无需 `server.txt` |
-| MOTW 自动推断 | 从浏览器下载的 exe 带 Zone.Identifier，可推断下载来源作为服务器地址（写死地址之外的兜底） |
+| 单 exe 开箱即用 | 服务器地址无需编译进 exe：网页下载自动推断 / 同目录 `server.txt` / 首次交互输入三选一 |
+| MOTW 自动推断 | 从浏览器下载的 exe 带 Zone.Identifier，自动推断下载来源作为服务器地址，员工双击即用 |
 | 固定 14 列导出 | Excel 表头顺序：计算机名、负责人、部门、硬盘序列号、IP地址、MAC地址、操作系统、系统安装日期、主板型号、CPU、内存、硬盘、显卡、显示器型号 |
 | 强容错 WMI 读取 | 所有属性读取统一走安全函数，某机型缺少字段（如 `ConfiguredClockSpeed`、`ProductCodeID`）时不再崩溃 |
 
@@ -79,7 +79,18 @@ docker run -d --name collector \
   computer-info-collector:offline
 ```
 
-Windows PowerShell 对应写法见 [`内网部署说明.md`](内网部署说明.md)；飞牛 NAS（fnOS）首次安装到上线全流程见 [`飞牛OS-首次安装与离线部署完全指南.md`](飞牛OS-首次安装与离线部署完全指南.md)；已配置好的内网机器逐字操作见 [`离线部署手把手.md`](离线部署手把手.md)。
+Windows PowerShell 下把卷路径换成宿主路径即可，例如：
+
+```powershell
+docker run -d --name collector `
+  -p 3000:3000 `
+  -v "${PWD}\data:/app/data" `
+  -e TZ=Asia/Shanghai `
+  --restart unless-stopped `
+  computer-info-collector:offline
+```
+
+> 数据卷 `/app/data` 内部存 SQLite 数据库，务必挂载出来以便持久化与备份。
 
 ### 方案 B：在线 Docker Compose
 
@@ -121,7 +132,12 @@ node server.js
 3. 程序自动采集 → 上报 → 打开浏览器登记页。
 4. 在登记页填写「姓名」「部门」提交即可。
 
-> 必须从网页下载再运行：浏览器下载会给 exe 打上 Mark-of-the-Web 标记，可用于推断服务器地址。若用 U 盘/IM 单发，请重新编译并把 `DefaultServerUrl` 改成实际地址，或在 exe 同目录放 `server.txt`（一行写地址）。
+> **服务器地址怎么定**（三选一，不用改代码）：
+> 1. **推荐**：员工从 `http://<你的服务器IP>:3000/` 网页下载 `collect.exe` 再运行——浏览器会给 exe 打上 Mark-of-the-Web 标记，程序自动推断出下载地址作为服务器，双击即用。
+> 2. **单发**：用 U 盘/IM 单独发 exe 时，在 exe 同目录放一个 `server.txt`，内容一行写 `http://<你的服务器IP>:3000`。
+> 3. **交互**：以上都没有时，首次双击会提示输入一次地址，程序自动存为 `server.txt`，下次不再询问。
+>
+> 如需把地址彻底写死做成"真正零输入"，可改 `collector-src/collect.cs` 的 `DefaultServerUrl` 常量后重新编译（见「编译采集器」）。
 
 批量静默分发（不改员工浏览器）：
 
@@ -136,7 +152,8 @@ collect.exe -NoOpen -NoPause
 本机需 .NET Framework 4（Win7+ 自带，`csc.exe` 位于 `C:\Windows\Microsoft.NET\Framework\v4.0.30319\`）：
 
 ```bat
-:: 修改 collector-src\collect.cs 里的 DefaultServerUrl 后编译
+:: 仓库已附带编译好的 public\collect.exe（内置 smartctl，通用无写死地址），通常直接用即可。
+:: 只有需要改源码/写死地址时才重新编译。先准备 smartctl.exe 放在任意目录：
 csc /nologo /platform:x86 /r:System.Management.dll ^
   /resource:"smartctl.exe,smartctlbin" ^
   /out:public\collect.exe ^
@@ -145,7 +162,7 @@ csc /nologo /platform:x86 /r:System.Management.dll ^
 
 - `/resource:"smartctl.exe,smartctlbin"` 把 smartctl 内嵌进 exe，员工仍只拿到一个文件。
 - 运行时程序把它释放到 `%TEMP%\cci-smartctl\smartctl.exe` 再调用。
-- 不同部署环境请改 `collector-src/collect.cs` 第 45 行的 `DefaultServerUrl` 常量（当前为示例内网地址 `http://<服务器IP>:3000`，**公开仓库前建议改成占位地址**）。
+- 仓库内的 `public\collect.exe` 是**通用版**：未写死任何服务器地址，按「四、员工如何使用」的三种方式定位服务器。如需写死，改 `collector-src/collect.cs` 的 `DefaultServerUrl` 常量后重编。
 
 如果只改了 `server.js` / `admin.html` / `index.html`，可直接运行 `apply-patch.js` 把增强补丁打到上游源码上（仅适用于上游原版文件）。
 
@@ -181,17 +198,14 @@ Excel 导出列顺序：
 │   ├── index.html            # 员工登记页（全字段展示 + SN 来源标注）
 │   ├── admin.html            # 后台列表（14 列直显）
 │   ├── login.html
-│   └── collect.exe           # 编译产物：单 exe（内置 smartctl），git 默认忽略
+│   └── collect.exe           # 通用版单 exe（内置 smartctl，未写死地址）
 ├── collector-src/
 │   ├── collect.cs            # 采集器源码（13 项字段 + 安全 WMI 读取 + MOTW + 内嵌资源）
 │   └── collect-ui.cs         # 上游图形界面版源码（本增强版未使用）
 ├── collect.ps1 / collect.py  # 上游 PowerShell / Python 采集器（跨平台）
 ├── Dockerfile                # 两阶段构建 node:20-alpine
 ├── docker-compose.yml
-├── build-offline.bat         # 准备机一键构建并导出 tar
-├── 内网部署说明.md
-├── 飞牛OS-首次安装与离线部署完全指南.md
-└── 离线部署手把手.md
+└── build-offline.bat         # 准备机一键构建并导出 tar
 ```
 
 ---

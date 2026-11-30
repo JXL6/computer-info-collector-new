@@ -33,8 +33,9 @@ deploy/bin/
 deploy/pkg/
 deploy/*.tar.gz
 
-# === Compiled collector binaries (users compile their own from collector-src/) ===
-public/collect.exe
+# === Compiled collector binaries ===
+# 通用版 collect.exe 随仓库提供，员工下载即用；其余 exe 忽略
+!public/collect.exe
 public/collect-ui.exe
 
 # === Local helper scripts (not part of the project) ===
