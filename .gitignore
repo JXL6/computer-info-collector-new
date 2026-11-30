@@ -1,0 +1,61 @@
+# === SSH keys / secrets ===
+deploy/key/
+
+# === Database (contains user-submitted records) ===
+data.db
+data.db-shm
+data.db-wal
+data/
+
+# === Offline build artifacts (large binaries, generated locally) ===
+*.tar
+*.zip
+交付包/
+*.exe
+collect-embedded.exe
+build*.log
+
+# === Local verification / temporary files ===
+_verify/
+明天部署速查.md
+
+# === Node.js dependencies ===
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# === Portable runtime (only needed for local dev on Windows) ===
+runtime/
+
+# === Build artifacts / deployment packages ===
+deploy/bin/
+deploy/pkg/
+deploy/*.tar.gz
+
+# === Compiled collector binaries (users compile their own from collector-src/) ===
+public/collect.exe
+public/collect-ui.exe
+
+# === Local helper scripts (not part of the project) ===
+genkey.bat
+
+# === Runtime config files (contain user's server address) ===
+**/server.txt
+
+# === Logs / temp ===
+*.log
+*.tmp
+*.bak
+
+# === IDE ===
+.vscode/
+.idea/
+*.suo
+*.user
+*.swp
+
+# === OS ===
+Thumbs.db
+Desktop.ini
+.DS_Store
